@@ -1,13 +1,15 @@
-import { createServer } from 'node:http'
+import cors from 'cors'
+import express from 'express'
 
-const port = Number(process.env.PORT ?? 3001)
+import { tripsRouter } from './routes/trips.js'
 
-const server = createServer((_request, response) => {
-  response.statusCode = 200
-  response.setHeader('content-type', 'text/plain; charset=utf-8')
-  response.end('Travel itinerary API placeholder')
-})
+const app = express()
+const port = Number(process.env.PORT ?? 8787)
 
-server.listen(port, () => {
-  console.log(`API placeholder listening on http://localhost:${port}`)
+app.use(cors())
+app.use(express.json())
+app.use('/trips', tripsRouter)
+
+app.listen(port, () => {
+  console.log(`Travel itinerary API listening on http://localhost:${port}`)
 })

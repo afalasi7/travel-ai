@@ -1,7 +1,5 @@
 import type { NextFunction, Request, Response } from 'express'
 
-import { supabaseAdmin } from './supabase-admin.js'
-
 export async function requireUser(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization
 
@@ -10,6 +8,7 @@ export async function requireUser(req: Request, res: Response, next: NextFunctio
   }
 
   const token = authHeader.replace('Bearer ', '')
+  const { supabaseAdmin } = await import('./supabase-admin.js')
   const { data, error } = await supabaseAdmin.auth.getUser(token)
 
   if (error || !data.user) {

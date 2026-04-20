@@ -5,7 +5,7 @@ import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { SignupPage } from '../features/auth/SignupPage'
-import { DashboardPage } from '../features/dashboard/DashboardPage'
+import { DashboardPage } from '../features/trips/DashboardPage'
 
 export const appRoutes: RouteObject[] = [
   {
