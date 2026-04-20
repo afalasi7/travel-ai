@@ -1,6 +1,6 @@
 import type { RouteObject } from 'react-router-dom'
 
-import { AuthProvider } from '../features/auth/AuthProvider'
+import { AuthProvider } from './providers/AuthProvider'
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
