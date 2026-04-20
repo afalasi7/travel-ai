@@ -16,6 +16,7 @@ export async function requireUser(req: Request, res: Response, next: NextFunctio
     return res.status(401).json({ error: 'Invalid session' })
   }
 
-  ;(req as Request & { userId?: string }).userId = data.user.id
+  ;(req as Request & { accessToken?: string; userId?: string }).accessToken = token
+  ;(req as Request & { accessToken?: string; userId?: string }).userId = data.user.id
   next()
 }

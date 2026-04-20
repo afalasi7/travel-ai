@@ -1,3 +1,5 @@
+create schema if not exists private;
+
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email text not null unique,
@@ -26,6 +28,47 @@ create table public.chat_messages (
 
 create index trips_user_id_idx on public.trips (user_id, updated_at desc);
 create index chat_messages_trip_id_idx on public.chat_messages (trip_id, created_at asc);
+
+create function private.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, email)
+  values (new.id, new.email)
+  on conflict (id) do update
+  set email = excluded.email;
+
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure private.handle_new_user();
+
+insert into public.profiles (id, email)
+select users.id, users.email
+from auth.users as users
+on conflict (id) do update
+set email = excluded.email;
+
+create function private.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create trigger set_trips_updated_at
+  before update on public.trips
+  for each row execute procedure private.set_updated_at();
 
 alter table public.profiles enable row level security;
 alter table public.trips enable row level security;
