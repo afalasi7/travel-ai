@@ -15,21 +15,25 @@ export function ForgotPasswordPage() {
     setError(null)
     setMessage(null)
 
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-      email,
-      {
-        redirectTo: `${window.location.origin}/login`,
-      },
-    )
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+        email,
+        {
+          redirectTo: `${window.location.origin}/login`,
+        },
+      )
 
-    if (resetError) {
-      setError(resetError.message)
+      if (resetError) {
+        setError(resetError.message)
+        return
+      }
+
+      setMessage('Check your email for the reset link.')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Something went wrong.')
+    } finally {
       setSubmitting(false)
-      return
     }
-
-    setMessage('Check your email for the reset link.')
-    setSubmitting(false)
   }
 
   return (

@@ -1,15 +1,17 @@
 import { FormEvent, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { supabase } from '../../lib/supabase/browser-client'
 
 export function SignupPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const returnTo = location.state?.from?.pathname ?? '/'
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -17,24 +19,28 @@ export function SignupPage() {
     setError(null)
     setMessage(null)
 
-    const { data, error: authError } = await supabase.auth.signUp({
-      email,
-      password,
-    })
+    try {
+      const { data, error: authError } = await supabase.auth.signUp({
+        email,
+        password,
+      })
 
-    if (authError) {
-      setError(authError.message)
+      if (authError) {
+        setError(authError.message)
+        return
+      }
+
+      if (data.session) {
+        navigate(returnTo, { replace: true })
+        return
+      }
+
+      setMessage('Check your inbox to confirm your account.')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Something went wrong.')
+    } finally {
       setSubmitting(false)
-      return
     }
-
-    if (data.session) {
-      navigate('/', { replace: true })
-      return
-    }
-
-    setMessage('Check your inbox to confirm your account.')
-    setSubmitting(false)
   }
 
   return (
