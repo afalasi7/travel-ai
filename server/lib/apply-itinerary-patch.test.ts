@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Itinerary, ItineraryPatch } from '../../shared/itinerary-schema.js'
-import { applyItineraryPatch } from './apply-itinerary-patch.js'
+import { applyItineraryPatch } from '../../shared/apply-itinerary-patch.js'
 
 describe('applyItineraryPatch', () => {
   it('merges assistant changes without dropping untouched days', () => {

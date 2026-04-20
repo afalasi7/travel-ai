@@ -1,4 +1,4 @@
-import type { Itinerary, ItineraryPatch } from '../../shared/itinerary-schema.js'
+import type { Itinerary, ItineraryPatch } from './itinerary-schema.js'
 
 type City = Itinerary['cities'][number]
 type CityUpdate = ItineraryPatch['cityUpdates'][number]

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 
-import { applyItineraryPatch } from '../../../server/lib/apply-itinerary-patch'
+import { applyItineraryPatch } from '../../../shared/apply-itinerary-patch'
 import { ChatPanel } from './ChatPanel'
 import { createLocalWorkspaceItinerary } from './local-workspace-itinerary'
 import { TimelineBoard } from './TimelineBoard'
