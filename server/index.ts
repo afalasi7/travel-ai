@@ -2,6 +2,7 @@ import cors from 'cors'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { ZodError } from 'zod'
 
+import { chatRouter } from './routes/chat.js'
 import { tripsRouter } from './routes/trips.js'
 
 const app = express()
@@ -9,6 +10,7 @@ const port = Number(process.env.PORT ?? 8787)
 
 app.use(cors())
 app.use(express.json())
+app.use('/chat', chatRouter)
 app.use('/trips', tripsRouter)
 
 app.use(

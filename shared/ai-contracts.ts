@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { itineraryPatchSchema, itinerarySchema } from './itinerary-schema'
+import { itineraryPatchSchema, itinerarySchema } from './itinerary-schema.js'
 
 export const chatRequestSchema = z.object({
   tripId: z.string().uuid(),

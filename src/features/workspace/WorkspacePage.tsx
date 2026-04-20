@@ -12,7 +12,7 @@ export function WorkspacePage() {
     <main className="workspace-page">
       <TripSetupPanel tripId={tripId} />
       <TimelineBoard itinerary={placeholderItinerary} />
-      <ChatPanel tripId={tripId} />
+      <ChatPanel key={tripId} tripId={tripId} />
     </main>
   )
 }
