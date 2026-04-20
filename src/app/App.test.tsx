@@ -13,7 +13,7 @@ function MemoryRouterProvider({
 }
 
 describe('app shell', () => {
-  it('renders the public welcome copy on /login', async () => {
+  it('renders the login page on /login', async () => {
     const router = createMemoryRouter(appRoutes, {
       initialEntries: ['/login'],
     })
@@ -21,7 +21,7 @@ describe('app shell', () => {
     render(<MemoryRouterProvider router={router} />)
 
     expect(
-      await screen.findByRole('heading', { name: /plan smarter trips/i }),
+      await screen.findByRole('heading', { name: /welcome back/i }),
     ).toBeInTheDocument()
   })
 })
