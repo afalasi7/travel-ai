@@ -32,8 +32,8 @@ export function TimelineBoard({ itinerary }: TimelineBoardProps) {
                       <p className="workspace-panel__empty">Nothing planned yet.</p>
                     ) : (
                       <ul className="timeline-day__items">
-                        {day.items.map((item, index) => (
-                          <li key={`${day.id}-${item.title}-${index}`}>{item.title}</li>
+                        {getDayItemsWithKeys(day.id, day.items).map(({ item, key }) => (
+                          <li key={key}>{item.title}</li>
                         ))}
                       </ul>
                     )}
@@ -46,4 +46,23 @@ export function TimelineBoard({ itinerary }: TimelineBoardProps) {
       )}
     </section>
   )
+}
+
+function getDayItemsWithKeys(
+  dayId: string,
+  items: Array<{ type: string; title: string; description?: string }>,
+) {
+  const counts = new Map<string, number>()
+
+  return items.map((item) => {
+    const baseKey = `${dayId}:${item.type}:${item.title}:${item.description ?? ''}`
+    const occurrence = counts.get(baseKey) ?? 0
+
+    counts.set(baseKey, occurrence + 1)
+
+    return {
+      item,
+      key: `${baseKey}:${occurrence}`,
+    }
+  })
 }
