@@ -1,8 +1,10 @@
 import express from 'express'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { applyItineraryPatch } from '../../shared/apply-itinerary-patch.js'
+import type { Itinerary } from '../../shared/itinerary-schema.js'
 
 const TEST_TRIP_ID = '11111111-1111-4111-8111-111111111111'
-const TEST_ITINERARY = {
+const TEST_ITINERARY: Itinerary = {
   title: 'Japan Summer Escape',
   summary: 'A practical first draft.',
   cities: [
@@ -79,6 +81,33 @@ describe('chatRouter', () => {
         },
       }),
     )
+    const getTripWorkspaceForUser = vi.fn().mockResolvedValue({
+      trip: {
+        id: TEST_TRIP_ID,
+        title: 'Japan Summer Escape',
+        destination_summary: 'Tokyo and Kyoto',
+        starts_on: '2026-07-02',
+        ends_on: '2026-07-08',
+        updated_at: '2026-04-20T12:00:00.000Z',
+        itinerary: TEST_ITINERARY,
+      },
+      chatMessages: [
+        {
+          id: 'chat-previous-user',
+          role: 'user',
+          content: 'Keep the first night easy.',
+          created_at: '2026-04-20T12:05:00.000Z',
+        },
+        {
+          id: 'chat-previous-assistant',
+          role: 'assistant',
+          content: 'I can keep the arrival light.',
+          created_at: '2026-04-20T12:06:00.000Z',
+        },
+      ],
+    })
+    const saveChatMessagesForTrip = vi.fn().mockResolvedValue(undefined)
+    const updateTripItineraryForUser = vi.fn().mockResolvedValue(undefined)
 
     vi.doMock('../lib/require-user.js', () => ({
       requireUser: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
@@ -90,6 +119,11 @@ describe('chatRouter', () => {
     }))
     vi.doMock('../lib/openrouter.js', () => ({
       sendChatCompletion,
+    }))
+    vi.doMock('../lib/trip-repository.js', () => ({
+      getTripWorkspaceForUser,
+      saveChatMessagesForTrip,
+      updateTripItineraryForUser,
     }))
 
     const { chatRouter } = await import('./chat.js')
@@ -121,6 +155,14 @@ describe('chatRouter', () => {
       },
       {
         role: 'user',
+        content: 'Keep the first night easy.',
+      },
+      {
+        role: 'assistant',
+        content: 'I can keep the arrival light.',
+      },
+      {
+        role: 'user',
         content: `Current itinerary context: ${JSON.stringify(TEST_ITINERARY)}`,
       },
       {
@@ -128,6 +170,36 @@ describe('chatRouter', () => {
         content: 'Can you make arrival day easier?',
       },
     ])
+    expect(saveChatMessagesForTrip).toHaveBeenCalledWith('access-token-123', TEST_TRIP_ID, [
+      {
+        role: 'user',
+        content: 'Can you make arrival day easier?',
+      },
+      {
+        role: 'assistant',
+        content:
+          'Tokyo looks good. I moved your first evening into a lighter arrival plan.',
+      },
+    ])
+    expect(updateTripItineraryForUser).toHaveBeenCalledWith(
+      'access-token-123',
+      'user-123',
+      TEST_TRIP_ID,
+      applyItineraryPatch(TEST_ITINERARY, {
+        summary: 'Keep Tokyo relaxed on arrival day.',
+        cityUpdates: [
+          {
+            cityId: 'tokyo',
+            dayUpdates: [
+              {
+                dayId: 'day-1',
+                items: [{ type: 'note', title: 'Easy arrival dinner near the hotel' }],
+              },
+            ],
+          },
+        ],
+      }),
+    )
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
       assistantMessage:

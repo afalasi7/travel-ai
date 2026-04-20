@@ -1,27 +1,34 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { z } from 'zod'
 
 import { useAuth } from '../../app/providers/AuthProvider'
 import { apiPost } from '../../lib/http'
 import type { chatResponseSchema } from '../../../shared/ai-contracts'
 import type { ChatPanelProps } from './workspace-types'
+import type { PersistedChatMessage } from '../../../shared/trip-contracts'
 
-type ChatMessage = {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
+type ChatMessage = PersistedChatMessage & {
   status?: 'failed'
 }
 
 type ChatResponse = z.infer<typeof chatResponseSchema>
 
-export function ChatPanel({ tripId, itinerary, onItineraryPatch }: ChatPanelProps) {
+export function ChatPanel({
+  tripId,
+  itinerary,
+  initialMessages = [],
+  onItineraryPatch,
+}: ChatPanelProps) {
   const { session } = useAuth()
   const accessToken = session?.access_token ?? null
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
   const [draft, setDraft] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSending, setIsSending] = useState(false)
+
+  useEffect(() => {
+    setMessages(initialMessages)
+  }, [initialMessages])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -36,6 +43,7 @@ export function ChatPanel({ tripId, itinerary, onItineraryPatch }: ChatPanelProp
       id: crypto.randomUUID(),
       role: 'user',
       content: trimmedDraft,
+      created_at: new Date().toISOString(),
     }
 
     setMessages((currentMessages) => [...currentMessages, userMessage])
@@ -60,6 +68,7 @@ export function ChatPanel({ tripId, itinerary, onItineraryPatch }: ChatPanelProp
           id: crypto.randomUUID(),
           role: 'assistant',
           content: response.assistantMessage,
+          created_at: new Date().toISOString(),
         },
       ])
     } catch (error) {

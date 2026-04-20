@@ -1,17 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { useAuth } from '../../app/providers/AuthProvider'
 import { apiGet } from '../../lib/http'
+import type { TripSummary } from '../../../shared/trip-contracts'
 import { NewTripDialog } from './NewTripDialog'
-
-type TripSummary = {
-  id: string
-  title: string
-  destination_summary: string
-  starts_on: string | null
-  ends_on: string | null
-  updated_at: string
-}
 
 export function DashboardPage() {
   const { loading, session } = useAuth()
@@ -95,10 +88,12 @@ export function DashboardPage() {
           <ul className="trip-list">
             {trips.map((trip) => (
               <li className="trip-card" key={trip.id}>
-                <div>
-                  <h2>{trip.title}</h2>
-                  <p>{trip.destination_summary}</p>
-                </div>
+                <Link aria-label={`Open ${trip.title}`} to={`/trips/${trip.id}`}>
+                  <div>
+                    <h2>{trip.title}</h2>
+                    <p>{trip.destination_summary}</p>
+                  </div>
+                </Link>
                 <dl className="trip-card__meta">
                   <div>
                     <dt>Dates</dt>
