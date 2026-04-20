@@ -24,16 +24,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let isActive = true
 
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!isActive) return
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!isActive) return
 
-      if (error) {
+        if (error) {
+          setSession(null)
+        } else {
+          setSession(data.session)
+        }
+      })
+      .catch(() => {
+        if (!isActive) return
+
         setSession(null)
-      } else {
-        setSession(data.session)
-      }
-      setLoading(false)
-    })
+      })
+      .finally(() => {
+        if (!isActive) return
+
+        setLoading(false)
+      })
 
     const {
       data: { subscription },
