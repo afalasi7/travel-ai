@@ -1,4 +1,4 @@
-import type { Itinerary } from '../../../shared/itinerary-schema'
+import type { Itinerary, ItineraryPatch } from '../../../shared/itinerary-schema'
 
 export type TimelineBoardProps = {
   itinerary: WorkspaceItinerary
@@ -14,6 +14,11 @@ export type WorkspaceItinerary = Itinerary | WorkspacePlaceholderItinerary
 
 export type WorkspaceShellProps = {
   tripId: string
+}
+
+export type ChatPanelProps = WorkspaceShellProps & {
+  itinerary: Itinerary
+  onItineraryPatch?: (patch: ItineraryPatch) => void
 }
 
 export const placeholderItinerary: WorkspacePlaceholderItinerary = {

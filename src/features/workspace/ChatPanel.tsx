@@ -4,17 +4,18 @@ import { z } from 'zod'
 import { useAuth } from '../../app/providers/AuthProvider'
 import { apiPost } from '../../lib/http'
 import type { chatResponseSchema } from '../../../shared/ai-contracts'
-import type { WorkspaceShellProps } from './workspace-types'
+import type { ChatPanelProps } from './workspace-types'
 
 type ChatMessage = {
   id: string
   role: 'user' | 'assistant'
   content: string
+  status?: 'failed'
 }
 
 type ChatResponse = z.infer<typeof chatResponseSchema>
 
-export function ChatPanel({ tripId }: WorkspaceShellProps) {
+export function ChatPanel({ tripId, itinerary, onItineraryPatch }: ChatPanelProps) {
   const { session } = useAuth()
   const accessToken = session?.access_token ?? null
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -46,7 +47,12 @@ export function ChatPanel({ tripId }: WorkspaceShellProps) {
       const response = await apiPost<ChatResponse>('/chat', accessToken, {
         tripId,
         userMessage: trimmedDraft,
+        itinerary,
       })
+
+      if (response.itineraryPatch && onItineraryPatch) {
+        onItineraryPatch(response.itineraryPatch)
+      }
 
       setMessages((currentMessages) => [
         ...currentMessages,
@@ -57,6 +63,11 @@ export function ChatPanel({ tripId }: WorkspaceShellProps) {
         },
       ])
     } catch (error) {
+      setMessages((currentMessages) =>
+        currentMessages.map((message) =>
+          message.id === userMessage.id ? { ...message, status: 'failed' } : message,
+        ),
+      )
       setErrorMessage(
         error instanceof Error ? error.message : 'Unable to send your message right now.',
       )
@@ -81,6 +92,7 @@ export function ChatPanel({ tripId }: WorkspaceShellProps) {
           messages.map((message) => (
             <p key={message.id}>
               <strong>{message.role === 'user' ? 'You' : 'AI'}:</strong> {message.content}
+              {message.status === 'failed' ? ' (failed to send)' : ''}
             </p>
           ))
         )}

@@ -1,7 +1,26 @@
 import express from 'express'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const TEST_TRIP_ID = '11111111-1111-4111-8111-111111111111'
+const TEST_ITINERARY = {
+  title: 'Japan Summer Escape',
+  summary: 'A practical first draft.',
+  cities: [
+    {
+      id: 'tokyo',
+      name: 'Tokyo',
+      startDate: '2026-07-02',
+      endDate: '2026-07-05',
+      days: [
+        {
+          id: 'day-1',
+          date: '2026-07-02',
+          items: [{ type: 'activity', title: 'Shibuya walk' }],
+        },
+      ],
+    },
+  ],
+}
 
 describe('chatRouter', () => {
   let activeServer: ReturnType<typeof createServer> | null = null
@@ -9,6 +28,9 @@ describe('chatRouter', () => {
   afterEach(async () => {
     await activeServer?.close()
     activeServer = null
+    vi.resetModules()
+    vi.clearAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('returns 401 when auth is missing', async () => {
@@ -34,6 +56,96 @@ describe('chatRouter', () => {
     expect(response.status).toBe(401)
     await expect(response.json()).resolves.toEqual({
       error: 'Missing bearer token',
+    })
+  })
+
+  it('returns the validated assistant payload on a successful chat request', async () => {
+    const sendChatCompletion = vi.fn().mockResolvedValue(
+      JSON.stringify({
+        assistantMessage: 'Tokyo looks good. I moved your first evening into a lighter arrival plan.',
+        itineraryPatch: {
+          summary: 'Keep Tokyo relaxed on arrival day.',
+          cityUpdates: [
+            {
+              cityId: 'tokyo',
+              dayUpdates: [
+                {
+                  dayId: 'day-1',
+                  items: [{ type: 'note', title: 'Easy arrival dinner near the hotel' }],
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    )
+
+    vi.doMock('../lib/require-user.js', () => ({
+      requireUser: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
+        ;(req as express.Request & { accessToken?: string; userId?: string }).accessToken =
+          'access-token-123'
+        ;(req as express.Request & { accessToken?: string; userId?: string }).userId = 'user-123'
+        next()
+      },
+    }))
+    vi.doMock('../lib/openrouter.js', () => ({
+      sendChatCompletion,
+    }))
+
+    const { chatRouter } = await import('./chat.js')
+
+    const app = express()
+    app.use(express.json())
+    app.use('/chat', chatRouter)
+    app.use(createErrorHandler())
+
+    activeServer = createServer(app)
+
+    const response = await fetch(`${activeServer.url}/chat`, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer access-token-123',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        tripId: TEST_TRIP_ID,
+        userMessage: 'Can you make arrival day easier?',
+        itinerary: TEST_ITINERARY,
+      }),
+    })
+
+    expect(sendChatCompletion).toHaveBeenCalledWith([
+      {
+        role: 'system',
+        content: expect.stringContaining('travel itinerary planner'),
+      },
+      {
+        role: 'user',
+        content: `Current itinerary context: ${JSON.stringify(TEST_ITINERARY)}`,
+      },
+      {
+        role: 'user',
+        content: 'Can you make arrival day easier?',
+      },
+    ])
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toEqual({
+      assistantMessage:
+        'Tokyo looks good. I moved your first evening into a lighter arrival plan.',
+      itineraryPatch: {
+        summary: 'Keep Tokyo relaxed on arrival day.',
+        cityUpdates: [
+          {
+            cityId: 'tokyo',
+            dayUpdates: [
+              {
+                dayId: 'day-1',
+                items: [{ type: 'note', title: 'Easy arrival dinner near the hotel' }],
+              },
+            ],
+          },
+        ],
+      },
     })
   })
 })
@@ -65,4 +177,17 @@ function getPort(server: ReturnType<express.Express['listen']>) {
   }
 
   return address.port
+}
+
+function createErrorHandler() {
+  return (
+    error: unknown,
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction,
+  ) => {
+    res.status(500).json({
+      error: error instanceof Error ? error.message : 'Unexpected test error',
+    })
+  }
 }

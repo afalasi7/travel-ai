@@ -1,22 +1,22 @@
 import type { Itinerary } from '../../shared/itinerary-schema.js'
 
-type ChatMessage = {
+type PromptMessage = {
   role: 'system' | 'user'
   content: string
 }
 
-type BuildChatHistoryInput = {
+type BuildChatMessagesInput = {
   systemPrompt: string
   userMessage: string
   itinerary?: Itinerary
 }
 
-export function buildChatHistory({
+export function buildChatMessages({
   systemPrompt,
   userMessage,
   itinerary,
-}: BuildChatHistoryInput): ChatMessage[] {
-  const messages: ChatMessage[] = [
+}: BuildChatMessagesInput): PromptMessage[] {
+  const messages: PromptMessage[] = [
     {
       role: 'system',
       content: systemPrompt,
