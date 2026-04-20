@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { useAuth } from '../../app/providers/AuthProvider'
+import { apiGet } from '../../lib/http'
 import { NewTripDialog } from './NewTripDialog'
 
 type TripSummary = {
@@ -12,23 +14,32 @@ type TripSummary = {
 }
 
 export function DashboardPage() {
+  const { loading, session } = useAuth()
+  const accessToken = session?.access_token ?? null
   const [trips, setTrips] = useState<TripSummary[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 
   useEffect(() => {
+    if (loading) {
+      return
+    }
+
+    if (!accessToken) {
+      setTrips([])
+      setErrorMessage('Unable to load trips right now.')
+      setIsLoading(false)
+      return
+    }
+
+    const activeAccessToken = accessToken
+
     let isActive = true
 
     async function loadTrips() {
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL ?? ''}/trips`)
-
-        if (!response.ok) {
-          throw new Error('Unable to load trips right now.')
-        }
-
-        const nextTrips = (await response.json()) as TripSummary[]
+        const nextTrips = await apiGet<TripSummary[]>('/trips', activeAccessToken)
 
         if (isActive) {
           setTrips(nextTrips)
@@ -52,7 +63,7 @@ export function DashboardPage() {
     return () => {
       isActive = false
     }
-  }, [])
+  }, [accessToken, loading])
 
   return (
     <main className="trip-dashboard">
@@ -105,6 +116,7 @@ export function DashboardPage() {
       </section>
 
       <NewTripDialog
+        accessToken={accessToken}
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
         onCreated={(trip) =>

@@ -13,6 +13,7 @@ const createTripSchema = z.object({
 })
 
 type AuthenticatedRequest = {
+  accessToken: string
   userId: string
 }
 
@@ -22,7 +23,8 @@ tripsRouter.use(requireUser)
 
 tripsRouter.get('/', async (req, res, next) => {
   try {
-    const trips = await listTripsForUser((req as typeof req & AuthenticatedRequest).userId)
+    const request = req as typeof req & AuthenticatedRequest
+    const trips = await listTripsForUser(request.accessToken, request.userId)
     res.json(trips)
   } catch (error) {
     next(error)
@@ -31,9 +33,11 @@ tripsRouter.get('/', async (req, res, next) => {
 
 tripsRouter.post('/', async (req, res, next) => {
   try {
+    const request = req as typeof req & AuthenticatedRequest
     const input = createTripSchema.parse(req.body)
     const trip = await createTripForUser(
-      (req as typeof req & AuthenticatedRequest).userId,
+      request.accessToken,
+      request.userId,
       input,
     )
 

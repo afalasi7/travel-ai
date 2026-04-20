@@ -1,5 +1,6 @@
 import cors from 'cors'
-import express from 'express'
+import express, { type NextFunction, type Request, type Response } from 'express'
+import { ZodError } from 'zod'
 
 import { tripsRouter } from './routes/trips.js'
 
@@ -10,6 +11,45 @@ app.use(cors())
 app.use(express.json())
 app.use('/trips', tripsRouter)
 
+app.use(
+  (error: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (!error) {
+      next()
+      return
+    }
+
+    if (error instanceof ZodError) {
+      res.status(400).json({
+        error: 'Invalid request body.',
+        details: error.flatten(),
+      })
+      return
+    }
+
+    if (isBodyParseError(error)) {
+      res.status(400).json({
+        error: 'Invalid JSON body.',
+      })
+      return
+    }
+
+    console.error(error)
+    res.status(500).json({
+      error: 'Internal server error.',
+    })
+  },
+)
+
 app.listen(port, () => {
   console.log(`Travel itinerary API listening on http://localhost:${port}`)
 })
+
+function isBodyParseError(
+  error: unknown,
+): error is Error & { status?: number; type?: string } {
+  return (
+    error instanceof Error &&
+    (error as { status?: number; type?: string }).status === 400 &&
+    (error as { status?: number; type?: string }).type === 'entity.parse.failed'
+  )
+}

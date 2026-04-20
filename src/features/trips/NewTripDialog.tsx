@@ -1,5 +1,7 @@
 import { FormEvent, useState } from 'react'
 
+import { apiPost } from '../../lib/http'
+
 type CreatedTrip = {
   id: string
   title: string
@@ -7,12 +9,14 @@ type CreatedTrip = {
 }
 
 type NewTripDialogProps = {
+  accessToken: string | null
   isOpen: boolean
   onClose: () => void
   onCreated: (trip: CreatedTrip) => void
 }
 
 export function NewTripDialog({
+  accessToken,
   isOpen,
   onClose,
   onCreated,
@@ -32,22 +36,14 @@ export function NewTripDialog({
     setErrorMessage(null)
 
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL ?? ''}/trips`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ title, destinationSummary }),
-        },
-      )
-
-      if (!response.ok) {
+      if (!accessToken) {
         throw new Error('Unable to create trip right now.')
       }
 
-      const trip = (await response.json()) as CreatedTrip
+      const trip = await apiPost<CreatedTrip>('/trips', accessToken, {
+        title,
+        destinationSummary,
+      })
       onCreated(trip)
       setTitle('')
       setDestinationSummary('')
