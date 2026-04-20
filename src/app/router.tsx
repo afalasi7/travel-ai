@@ -6,6 +6,7 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { SignupPage } from '../features/auth/SignupPage'
 import { DashboardPage } from '../features/trips/DashboardPage'
+import { WorkspacePage } from '../features/workspace/WorkspacePage'
 
 export const appRoutes: RouteObject[] = [
   {
@@ -19,6 +20,10 @@ export const appRoutes: RouteObject[] = [
       {
         index: true,
         element: <DashboardPage />,
+      },
+      {
+        path: 'trips/:tripId',
+        element: <WorkspacePage />,
       },
     ],
   },
