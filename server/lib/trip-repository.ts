@@ -51,7 +51,7 @@ export async function getTripWorkspaceForUser(
     .from('chat_messages')
     .select('id,role,content,created_at')
     .eq('trip_id', tripId)
-    .order('created_at', { ascending: true })
+    .order('message_order', { ascending: true })
 
   if (chatError) {
     throw chatError
@@ -87,41 +87,20 @@ export async function createTripForUser(
   return data
 }
 
-export async function saveChatMessagesForTrip(
+export async function persistChatTurnForTrip(
   accessToken: string,
-  tripId: string,
-  messages: PersistedChatMessageInput[],
-) {
-  if (messages.length === 0) {
-    return
-  }
-
-  const supabase = createUserSupabaseClient(accessToken)
-  const { error } = await supabase.from('chat_messages').insert(
-    messages.map((message) => ({
-      trip_id: tripId,
-      role: message.role,
-      content: message.content,
-    })),
-  )
-
-  if (error) {
-    throw error
-  }
-}
-
-export async function updateTripItineraryForUser(
-  accessToken: string,
-  userId: string,
   tripId: string,
   itinerary: Itinerary,
+  messages: [PersistedChatMessageInput, PersistedChatMessageInput],
 ) {
   const supabase = createUserSupabaseClient(accessToken)
-  const { error } = await supabase
-    .from('trips')
-    .update({ itinerary })
-    .eq('id', tripId)
-    .eq('user_id', userId)
+  const [userMessage, assistantMessage] = messages
+  const { error } = await supabase.rpc('persist_trip_chat_turn', {
+    p_trip_id: tripId,
+    p_user_message: userMessage.content,
+    p_assistant_message: assistantMessage.content,
+    p_itinerary: itinerary,
+  })
 
   if (error) {
     throw error

@@ -106,8 +106,7 @@ describe('chatRouter', () => {
         },
       ],
     })
-    const saveChatMessagesForTrip = vi.fn().mockResolvedValue(undefined)
-    const updateTripItineraryForUser = vi.fn().mockResolvedValue(undefined)
+    const persistChatTurnForTrip = vi.fn().mockResolvedValue(undefined)
 
     vi.doMock('../lib/require-user.js', () => ({
       requireUser: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
@@ -122,8 +121,7 @@ describe('chatRouter', () => {
     }))
     vi.doMock('../lib/trip-repository.js', () => ({
       getTripWorkspaceForUser,
-      saveChatMessagesForTrip,
-      updateTripItineraryForUser,
+      persistChatTurnForTrip,
     }))
 
     const { chatRouter } = await import('./chat.js')
@@ -170,20 +168,8 @@ describe('chatRouter', () => {
         content: 'Can you make arrival day easier?',
       },
     ])
-    expect(saveChatMessagesForTrip).toHaveBeenCalledWith('access-token-123', TEST_TRIP_ID, [
-      {
-        role: 'user',
-        content: 'Can you make arrival day easier?',
-      },
-      {
-        role: 'assistant',
-        content:
-          'Tokyo looks good. I moved your first evening into a lighter arrival plan.',
-      },
-    ])
-    expect(updateTripItineraryForUser).toHaveBeenCalledWith(
+    expect(persistChatTurnForTrip).toHaveBeenCalledWith(
       'access-token-123',
-      'user-123',
       TEST_TRIP_ID,
       applyItineraryPatch(TEST_ITINERARY, {
         summary: 'Keep Tokyo relaxed on arrival day.',
@@ -199,6 +185,17 @@ describe('chatRouter', () => {
           },
         ],
       }),
+      [
+        {
+          role: 'user',
+          content: 'Can you make arrival day easier?',
+        },
+        {
+          role: 'assistant',
+          content:
+            'Tokyo looks good. I moved your first evening into a lighter arrival plan.',
+        },
+      ],
     )
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({

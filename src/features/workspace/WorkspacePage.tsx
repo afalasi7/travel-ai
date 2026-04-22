@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 
 import { applyItineraryPatch } from '../../../shared/apply-itinerary-patch'
 import { itinerarySchema } from '../../../shared/itinerary-schema'
@@ -101,7 +101,7 @@ export function WorkspacePage() {
 
   if (isLoading) {
     return (
-      <main className="workspace-page">
+      <main className="studio-shell studio-shell--loading">
         <p className="workspace-panel__body">Loading workspace...</p>
       </main>
     )
@@ -109,28 +109,42 @@ export function WorkspacePage() {
 
   if (errorMessage) {
     return (
-      <main className="workspace-page">
+      <main className="studio-shell studio-shell--loading">
         <p className="workspace-panel__body">{errorMessage}</p>
       </main>
     )
   }
 
   return (
-    <main className="workspace-page">
-      <TripSetupPanel
+    <main className="studio-shell">
+      <aside className="studio-sidebar" aria-label="Trip planner console">
+        <div className="studio-sidebar__top">
+          <Link className="studio-back" to="/">
+            Back to trips
+          </Link>
+          <p className="studio-brand">Voyage AI</p>
+        </div>
+
+        <TripSetupPanel
+          destinationSummary={fallbackTrip.destination_summary}
+          endsOn={fallbackTrip.ends_on}
+          startsOn={fallbackTrip.starts_on}
+          title={fallbackTrip.title}
+          tripId={tripId}
+        />
+        <ChatPanel
+          initialMessages={chatMessages}
+          itinerary={itinerary}
+          key={tripId}
+          onItineraryPatch={handleItineraryPatch}
+          tripId={tripId}
+        />
+      </aside>
+
+      <TimelineBoard
         destinationSummary={fallbackTrip.destination_summary}
-        endsOn={fallbackTrip.ends_on}
-        startsOn={fallbackTrip.starts_on}
-        title={fallbackTrip.title}
-        tripId={tripId}
-      />
-      <TimelineBoard itinerary={itinerary} />
-      <ChatPanel
-        initialMessages={chatMessages}
         itinerary={itinerary}
-        key={tripId}
-        onItineraryPatch={handleItineraryPatch}
-        tripId={tripId}
+        tripTitle={fallbackTrip.title}
       />
     </main>
   )

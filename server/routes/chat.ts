@@ -10,8 +10,7 @@ import { sendChatCompletion } from '../lib/openrouter.js'
 import { requireUser } from '../lib/require-user.js'
 import {
   getTripWorkspaceForUser,
-  saveChatMessagesForTrip,
-  updateTripItineraryForUser,
+  persistChatTurnForTrip,
 } from '../lib/trip-repository.js'
 
 export const chatRouter = Router()
@@ -47,8 +46,11 @@ chatRouter.post('/', async (req, res, next) => {
       }),
     )
     const chatResponse = chatResponseSchema.parse(JSON.parse(completion))
+    const nextItinerary = chatResponse.itineraryPatch
+      ? applyItineraryPatch(currentItinerary, chatResponse.itineraryPatch)
+      : currentItinerary
 
-    await saveChatMessagesForTrip(request.accessToken, input.tripId, [
+    await persistChatTurnForTrip(request.accessToken, input.tripId, nextItinerary, [
       {
         role: 'user',
         content: input.userMessage,
@@ -58,15 +60,6 @@ chatRouter.post('/', async (req, res, next) => {
         content: chatResponse.assistantMessage,
       },
     ])
-
-    if (chatResponse.itineraryPatch) {
-      await updateTripItineraryForUser(
-        request.accessToken,
-        request.userId,
-        input.tripId,
-        applyItineraryPatch(currentItinerary, chatResponse.itineraryPatch),
-      )
-    }
 
     res.json(chatResponse)
   } catch (error) {

@@ -25,6 +25,11 @@ export function ChatPanel({
   const [draft, setDraft] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSending, setIsSending] = useState(false)
+  const promptSuggestions = [
+    'Keep this trip refined but realistic.',
+    'Shift this plan toward colder weather and indoor culture.',
+    'Make the hotel and restaurant mix more luxurious.',
+  ]
 
   useEffect(() => {
     setMessages(initialMessages)
@@ -86,44 +91,67 @@ export function ChatPanel({
   }
 
   return (
-    <aside className="workspace-panel" aria-label="Trip chat">
-      <header className="workspace-panel__header">
-        <p className="workspace-panel__eyebrow">AI copilot</p>
-        <h2>Chat</h2>
+    <section className="studio-console" aria-label="Trip chat">
+      <header className="studio-console__header">
+        <div>
+          <p className="studio-console__eyebrow">OpenRouter planner</p>
+          <h2>AI planning console</h2>
+        </div>
+        <p className="studio-console__scope">Trip scope: {tripId}</p>
       </header>
 
-      <p className="workspace-panel__body">Trip scope: {tripId}</p>
+      <div className="studio-console__suggestions" aria-label="Prompt suggestions">
+        {promptSuggestions.map((suggestion) => (
+          <button key={suggestion} onClick={() => setDraft(suggestion)} type="button">
+            {suggestion}
+          </button>
+        ))}
+      </div>
 
-      <div className="workspace-panel__body" aria-live="polite">
+      <div className="studio-console__messages" aria-live="polite">
         {messages.length === 0 ? (
-          <p>Ask for pacing, city splits, or the next itinerary move.</p>
+          <p className="studio-console__empty">
+            Ask for pacing, city splits, weather-specific ideas, or a sharper luxury mix.
+          </p>
         ) : (
           messages.map((message) => (
-            <p key={message.id}>
-              <strong>{message.role === 'user' ? 'You' : 'AI'}:</strong> {message.content}
-              {message.status === 'failed' ? ' (failed to send)' : ''}
-            </p>
+            <article
+              className={`studio-message studio-message--${message.role}`}
+              key={message.id}
+            >
+              <p className="studio-message__label">{message.role === 'user' ? 'You' : 'AI'}</p>
+              <p className="studio-message__body">
+                {message.content}
+                {message.status === 'failed' ? ' (failed to send)' : ''}
+              </p>
+            </article>
           ))
         )}
 
-        {errorMessage ? <p>{errorMessage}</p> : null}
-        {isSending ? <p>Sending...</p> : null}
-        {!accessToken ? <p>Sign in again to continue the planning chat.</p> : null}
+        {errorMessage ? <p className="studio-console__status">{errorMessage}</p> : null}
+        {isSending ? <p className="studio-console__status">Sending...</p> : null}
+        {!accessToken ? (
+          <p className="studio-console__status">Sign in again to continue the planning chat.</p>
+        ) : null}
       </div>
 
-      <form className="workspace-panel__body" onSubmit={handleSubmit}>
-        <label htmlFor="trip-chat-message">Message</label>
+      <form className="studio-console__composer" onSubmit={handleSubmit}>
+        <label className="sr-only" htmlFor="trip-chat-message">
+          Message
+        </label>
         <textarea
           id="trip-chat-message"
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="Ask the planner what to refine next."
+          placeholder="Make changes, add new features, ask for anything."
           rows={4}
           value={draft}
         />
-        <button disabled={!accessToken || isSending || draft.trim().length === 0} type="submit">
-          {isSending ? 'Sending...' : 'Send'}
-        </button>
+        <div className="studio-console__composer-actions">
+          <button disabled={!accessToken || isSending || draft.trim().length === 0} type="submit">
+            {isSending ? 'Sending...' : 'Send'}
+          </button>
+        </div>
       </form>
-    </aside>
+    </section>
   )
 }

@@ -6,6 +6,7 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { SignupPage } from '../features/auth/SignupPage'
 import { DashboardPage } from '../features/trips/DashboardPage'
+import { WorkspacePreviewPage } from '../features/workspace/WorkspacePreviewPage'
 import { WorkspacePage } from '../features/workspace/WorkspacePage'
 
 export const appRoutes: RouteObject[] = [
@@ -38,5 +39,13 @@ export const appRoutes: RouteObject[] = [
   {
     path: '/forgot-password',
     element: <ForgotPasswordPage />,
+  },
+  {
+    path: '/preview/workspace',
+    element: (
+      <AuthProvider>
+        <WorkspacePreviewPage />
+      </AuthProvider>
+    ),
   },
 ]

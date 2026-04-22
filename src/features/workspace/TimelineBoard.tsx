@@ -1,12 +1,69 @@
 import type { TimelineBoardProps } from './workspace-types'
 
-export function TimelineBoard({ itinerary }: TimelineBoardProps) {
+export function TimelineBoard({
+  destinationSummary,
+  itinerary,
+  tripTitle,
+}: TimelineBoardProps) {
+  const totalDays = getTotalDays(itinerary)
+  const itinerarySummary = 'summary' in itinerary ? itinerary.summary : undefined
+
   return (
-    <section className="workspace-panel workspace-panel--timeline" aria-label="Trip timeline">
-      <header className="workspace-panel__header">
-        <p className="workspace-panel__eyebrow">Timeline</p>
-        <h1>{itinerary.title}</h1>
+    <section className="voyage-canvas" aria-label="Trip timeline">
+      <header className="voyage-hero">
+        <div className="voyage-hero__mark" aria-hidden="true">
+          ✦
+        </div>
+        <p className="voyage-hero__trip">{tripTitle ?? itinerary.title}</p>
+        <h1>Where should we take you next?</h1>
+        <p className="voyage-hero__summary">
+          {destinationSummary ||
+            itinerarySummary ||
+            'Select up to three cities to shape your bespoke journey.'}
+        </p>
       </header>
+
+      <div className="voyage-selector" aria-label="Selected destinations">
+        {itinerary.cities.map((city) => (
+          <button className="voyage-chip" key={city.id} type="button">
+            <span className="voyage-chip__title">{city.name}</span>
+            <span className="voyage-chip__meta">{city.startDate}</span>
+          </button>
+        ))}
+        <button className="voyage-chip voyage-chip--ghost" type="button">
+          Find More Cities
+        </button>
+      </div>
+
+      <div className="voyage-duration" aria-label="Trip duration">
+        <p className="voyage-duration__label">Select trip duration</p>
+        <div className="voyage-duration__control">
+          <button aria-label="Reduce duration" type="button">
+            -
+          </button>
+          <div>
+            <strong>{totalDays}</strong>
+            <span>days</span>
+          </div>
+          <button aria-label="Increase duration" type="button">
+            +
+          </button>
+        </div>
+      </div>
+
+      <button
+        className="voyage-cta"
+        onClick={() => document.getElementById('trip-chat-message')?.focus()}
+        type="button"
+      >
+        Refine Your Voyage
+      </button>
+
+      <div className="voyage-plan">
+        <div className="voyage-plan__header">
+          <p className="voyage-plan__eyebrow">Live itinerary</p>
+          <h2>{itinerary.title}</h2>
+        </div>
 
       {itinerary.cities.length === 0 ? (
         <p className="workspace-panel__empty">
@@ -44,6 +101,7 @@ export function TimelineBoard({ itinerary }: TimelineBoardProps) {
           ))}
         </div>
       )}
+      </div>
     </section>
   )
 }
@@ -65,4 +123,12 @@ function getDayItemsWithKeys(
       key: `${baseKey}:${occurrence}`,
     }
   })
+}
+
+function getTotalDays(itinerary: TimelineBoardProps['itinerary']) {
+  if (itinerary.cities.length === 0) {
+    return 0
+  }
+
+  return itinerary.cities.reduce((total, city) => total + city.days.length, 0)
 }

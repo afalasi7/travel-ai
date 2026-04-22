@@ -3,6 +3,8 @@ import type { PersistedChatMessage } from '../../../shared/trip-contracts'
 
 export type TimelineBoardProps = {
   itinerary: WorkspaceItinerary
+  tripTitle?: string
+  destinationSummary?: string
 }
 
 export type WorkspacePlaceholderItinerary = {

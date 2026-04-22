@@ -1,9 +1,13 @@
+import { config as loadEnv } from 'dotenv'
 import cors from 'cors'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { ZodError } from 'zod'
 
 import { chatRouter } from './routes/chat.js'
 import { tripsRouter } from './routes/trips.js'
+
+loadEnv({ path: '.env.local' })
+loadEnv()
 
 const app = express()
 const port = Number(process.env.PORT ?? 8787)
